@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lookback: Look back, move forward</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <h1>Lookback</h1>
+    <p class="tagline">Look back, move forward.</p>
+    <p class="sub">A shared retrospective board for your team. Add a card, vote on what matters, and leave with clear next steps.</p>
+  </header>
+
+  <main>
+    <p id="stats-line" class="stats" aria-live="polite">Loading board...</p>
+
+    <section class="card" id="add-section">
+      <h2>Add a card</h2>
+      <form id="add-form">
+        <label>
+          Your name
+          <input type="text" id="add-author" required minlength="1" maxlength="30" placeholder="e.g. Alex">
+        </label>
+        <label>
+          Card text
+          <input type="text" id="add-text" required minlength="1" maxlength="280" placeholder="e.g. Daily standup kept everyone in sync">
+        </label>
+        <label>
+          Column
+          <select id="add-column">
+            <option value="good">Went well</option>
+            <option value="improve">Could be better</option>
+            <option value="action">Action items</option>
+          </select>
+        </label>
+        <button type="submit">Add card</button>
+      </form>
+      <div id="form-message" class="result" aria-live="polite"></div>
+    </section>
+
+    <section class="board">
+      <div class="column" id="col-good">
+        <h2>Went well</h2>
+        <div class="cards" id="cards-good"></div>
+      </div>
+      <div class="column" id="col-improve">
+        <h2>Could be better</h2>
+        <div class="cards" id="cards-improve"></div>
+      </div>
+      <div class="column" id="col-action">
+        <h2>Action items</h2>
+        <div class="cards" id="cards-action"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>One board shared by everyone with the link. Votes are counted on the server, one vote per person per card.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
