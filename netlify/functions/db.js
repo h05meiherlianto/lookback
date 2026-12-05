@@ -53,7 +53,7 @@ function toCard(row) {
     id: Number(row.id),
     author: row.author,
     text: row.text,
-    column: row.column,
+    column: row.col,
     votes: Number(row.votes),
     created_at: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
   };
@@ -70,7 +70,7 @@ function getDb() {
 const realClient = {
   async listCards() {
     const db = getDb();
-    const rows = await db.sql`SELECT id, author, text, column, votes, created_at FROM cards ORDER BY created_at ASC, id ASC`;
+    const rows = await db.sql`SELECT id, author, text, col, votes, created_at FROM cards ORDER BY created_at ASC, id ASC`;
     return rows.map(toCard);
   },
 
@@ -78,7 +78,7 @@ const realClient = {
     const errors = validateCardInput(input);
     if (errors.length > 0) throw err(400, errors.join(' '));
     const db = getDb();
-    const rows = await db.sql`INSERT INTO cards (author, text, column) VALUES (${input.author.trim()}, ${input.text.trim()}, ${input.column}) RETURNING id, author, text, column, votes, created_at`;
+    const rows = await db.sql`INSERT INTO cards (author, text, col) VALUES (${input.author.trim()}, ${input.text.trim()}, ${input.column}) RETURNING id, author, text, col, votes, created_at`;
     return toCard(rows[0]);
   },
 
@@ -96,18 +96,18 @@ const realClient = {
       }
       throw e;
     }
-    const rows = await db.sql`UPDATE cards SET votes = votes + 1 WHERE id = ${input.card_id} RETURNING id, author, text, column, votes, created_at`;
+    const rows = await db.sql`UPDATE cards SET votes = votes + 1 WHERE id = ${input.card_id} RETURNING id, author, text, col, votes, created_at`;
     return toCard(rows[0]);
   },
 
   async getStats() {
     const db = getDb();
     const totalRows = await db.sql`SELECT COUNT(*)::int AS c FROM cards`;
-    const byColRows = await db.sql`SELECT column, COUNT(*)::int AS c FROM cards GROUP BY column`;
+    const byColRows = await db.sql`SELECT col, COUNT(*)::int AS c FROM cards GROUP BY col`;
     const votesRows = await db.sql`SELECT COALESCE(SUM(votes), 0)::int AS s FROM cards`;
-    const topRows = await db.sql`SELECT id, author, text, column, votes, created_at FROM cards ORDER BY votes DESC, created_at ASC, id ASC LIMIT 1`;
+    const topRows = await db.sql`SELECT id, author, text, col, votes, created_at FROM cards ORDER BY votes DESC, created_at ASC, id ASC LIMIT 1`;
     const byColumn = { good: 0, improve: 0, action: 0 };
-    for (const r of byColRows) byColumn[r.column] = Number(r.c);
+    for (const r of byColRows) byColumn[r.col] = Number(r.c);
     return {
       total: Number(totalRows[0].c),
       byColumn,

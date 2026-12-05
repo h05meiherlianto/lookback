@@ -1,3 +1,3 @@
-CREATE TABLE IF NOT EXISTS cards (id SERIAL PRIMARY KEY, author TEXT NOT NULL, text TEXT NOT NULL, column TEXT NOT NULL CHECK (column IN ('good','improve','action')), votes INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+CREATE TABLE IF NOT EXISTS cards (id SERIAL PRIMARY KEY, author TEXT NOT NULL, text TEXT NOT NULL, col TEXT NOT NULL CHECK (col IN ('good','improve','action')), votes INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
 CREATE TABLE IF NOT EXISTS votes (card_id INTEGER NOT NULL REFERENCES cards(id) ON DELETE CASCADE, voter_id TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (card_id, voter_id));
-CREATE INDEX IF NOT EXISTS idx_cards_column ON cards(column);
+CREATE INDEX IF NOT EXISTS idx_cards_column ON cards(col);
