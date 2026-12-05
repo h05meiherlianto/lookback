@@ -16,6 +16,25 @@ export function err(status, message) {
   return e;
 }
 
+// Postgres unique-violation (23505) surfaces differently per driver:
+// node-postgres and the Neon HTTP driver set e.code, but a gateway in
+// front may mask it, so match the code, the constraint name, and the
+// message text (including a nested cause). Live 6 Dec 2026: a duplicate
+// vote came back 500 because the masked error matched none of the old
+// checks, even though the database correctly rejected the row.
+export function isUniqueViolation(e) {
+  if (!e) return false;
+  const msg =
+    String(e.message || '') + ' ' + String((e.cause && e.cause.message) || '');
+  return (
+    e.code === '23505' ||
+    /23505/.test(msg) ||
+    /duplicate key/i.test(msg) ||
+    /unique constraint/i.test(msg) ||
+    (typeof e.constraint === 'string' && /pkey|_key$/i.test(e.constraint))
+  );
+}
+
 export function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -88,10 +107,15 @@ const realClient = {
     const db = getDb();
     const found = await db.sql`SELECT id FROM cards WHERE id = ${input.card_id}`;
     if (found.length === 0) throw err(404, 'Card not found.');
+    // Deterministic 409: check first, so the response does not depend on
+    // how the driver surfaces the unique-violation error. The votes
+    // primary key stays the backstop for races.
+    const already = await db.sql`SELECT card_id FROM votes WHERE card_id = ${input.card_id} AND voter_id = ${input.voter_id}`;
+    if (already.length > 0) throw err(409, 'You already voted on this card.');
     try {
       await db.sql`INSERT INTO votes (card_id, voter_id) VALUES (${input.card_id}, ${input.voter_id})`;
     } catch (e) {
-      if (e && (e.code === '23505' || /duplicate key/i.test(String(e.message || '')))) {
+      if (isUniqueViolation(e)) {
         throw err(409, 'You already voted on this card.');
       }
       throw e;
